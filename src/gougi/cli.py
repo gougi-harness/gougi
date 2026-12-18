@@ -1,0 +1,99 @@
+# SPDX-License-Identifier: Apache-2.0
+"""gougi command line: demo, init, check, ask.
+
+    gougi demo                      # offline mock E2E, no keys needed
+    gougi init                      # write gougi.json starter config
+    gougi check                     # show which provider keys are set
+    gougi ask "hello"               # one prompt via a preset provider
+    gougi ask --provider ollama --model llama3.1 "hello"
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+from .providers.presets import PRESETS
+
+STARTER_CONFIG = {
+    "seats": {
+        "planner": {"aliases": ["plan"], "integrator_ok": True},
+        "builder": {"aliases": ["build"]},
+    },
+    "workspace": ".",
+}
+
+KEY_ENVS = {
+    "openai": "OPENAI_API_KEY",
+    "openrouter": "OPENROUTER_API_KEY",
+    "ollama": None,
+    "lmstudio": None,
+}
+
+
+def _demo(_args):
+    from .demo import run_demo
+    run_demo()
+    return 0
+
+
+def _init(args):
+    path = Path(args.path)
+    if path.exists() and not args.force:
+        print(f"{path} already exists (use --force to overwrite)")
+        return 1
+    path.write_text(json.dumps(STARTER_CONFIG, indent=2) + "\n",
+                    encoding="utf-8")
+    print(f"wrote {path}")
+    print("next: gougi check   # verify provider keys")
+    print('      gougi ask "hello"')
+    return 0
+
+
+def _check(_args):
+    for name, env in KEY_ENVS.items():
+        if env is None:
+            print(f"{name:12s} local, no key needed")
+        else:
+            state = "set" if os.environ.get(env) else "missing"
+            print(f"{name:12s} {env}: {state}")
+    return 0
+
+
+def _ask(args):
+    factory = PRESETS[args.provider]
+    kwargs = {}
+    if args.model:
+        kwargs["model"] = args.model
+    elif args.provider == "openrouter":
+        print("openrouter needs --model", file=sys.stderr)
+        return 2
+    provider = factory(**kwargs)
+    print(provider.run(args.prompt, timeout_s=args.timeout))
+    return 0
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="gougi")
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("demo", help="offline mock E2E demo")
+    p_init = sub.add_parser("init", help="write starter config")
+    p_init.add_argument("--path", default="gougi.json")
+    p_init.add_argument("--force", action="store_true")
+    sub.add_parser("check", help="show provider key status")
+    p_ask = sub.add_parser("ask", help="one prompt via a preset provider")
+    p_ask.add_argument("prompt")
+    p_ask.add_argument("--provider", choices=sorted(PRESETS),
+                       default="openai")
+    p_ask.add_argument("--model")
+    p_ask.add_argument("--timeout", type=float, default=120.0)
+    args = parser.parse_args(argv)
+    handler = {"demo": _demo, "init": _init, "check": _check,
+               "ask": _ask}[args.command]
+    return handler(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

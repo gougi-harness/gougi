@@ -9,10 +9,30 @@ delivery is gated on verified artifacts instead of fluent reports.
 
 ## Quickstart
 
-No API key, no network — the mock demo runs in about a second:
+Install, then try it — no API key needed for the demo:
 
 ```sh
-python examples/mock_e2e_demo/demo.py
+pip install git+https://github.com/gougi-harness/gougi
+gougi demo        # offline mock E2E, about a second
+gougi init        # write a starter gougi.json
+gougi check       # which provider keys are set
+```
+
+Connect a real provider in one line. Keys come from environment
+variables; local servers need none:
+
+```sh
+export OPENAI_API_KEY=...        # or OPENROUTER_API_KEY
+gougi ask "hello"
+gougi ask --provider ollama --model llama3.1 "hello"   # local, no key
+```
+
+```python
+from gougi.providers.presets import openai, ollama, openrouter
+from gougi.core import fallback
+
+provider, text = fallback.run_chain(
+    [openai("gpt-4o-mini"), ollama("llama3.1")], "summarize this")
 ```
 
 Install for development:
