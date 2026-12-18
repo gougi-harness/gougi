@@ -1,0 +1,6 @@
+{
+  "seats": {
+    "planner": {"provider": "mock", "reply": "# Plan\n\n1. Research\n2. Build\n3. Verify\n"},
+    "builder": {"provider": "mock", "reply": "# Result\n\nBuilt and verified.\n"}
+  }
+}

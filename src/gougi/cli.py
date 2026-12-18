@@ -78,6 +78,23 @@ def _ask(args):
     return 0
 
 
+def _team(args):
+    from .config import load_config
+    from .team import Team
+    team = Team(load_config(args.config), workspace=args.workspace)
+    assignments = []
+    for item in args.assignments:
+        seat, _, task = item.partition(":")
+        assignments.append({"seat": seat, "task": task.replace("-", " "),
+                            "output": f"{seat}.md"})
+    outcome = team.run_case("cli-case", assignments)
+    for r in outcome["results"]:
+        print(f"{r['seat']}: served by {r['served_by']}, "
+              f"output {r.get('output')}, gate {r.get('gate_ok')}")
+    print("invariant violations:", outcome["invariant_violations"])
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="gougi")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -92,9 +109,14 @@ def main(argv=None):
                        default="openai")
     p_ask.add_argument("--model")
     p_ask.add_argument("--timeout", type=float, default=120.0)
+    p_team = sub.add_parser("team", help="run assignments from config")
+    p_team.add_argument("--config", default="gougi.json")
+    p_team.add_argument("--workspace", default=".")
+    p_team.add_argument("assignments", nargs="+",
+                        help="seat:task pairs, e.g. planner:write-a-plan")
     args = parser.parse_args(argv)
     handler = {"demo": _demo, "init": _init, "check": _check,
-               "ask": _ask}[args.command]
+               "ask": _ask, "team": _team}[args.command]
     return handler(args)
 
 
