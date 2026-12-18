@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gougi"
-version = "0.2.0"
+version = "0.3.0"
 description = "Reliable multi-agent orchestration: cases, legs, handover, stall detection, delivery gates"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -22,4 +22,4 @@ yaml = ["PyYAML>=6"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-"gougi.core" = ["templates/*.json"]
+"gougi.core" = ["templates/*.json", "*.sql"]

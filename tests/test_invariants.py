@@ -4,6 +4,7 @@ a clean v2 flow reports nothing, hand-planted breaches are each
 detected, and the 2026-12-08 incident fixture replays the failure
 shapes with the counts measured from the production ledger."""
 import json
+import tests  # noqa: F401  (shared fixture)
 import unittest
 from pathlib import Path
 

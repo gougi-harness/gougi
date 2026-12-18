@@ -7,6 +7,7 @@ classification + degrade policy, <=2 KB handoff_state, and deliverable
 gate L2 (content floor / stub) + L3 (lightweight syntax).
 """
 import os
+import tests  # noqa: F401  (shared fixture)
 import sys
 import tempfile
 import unittest

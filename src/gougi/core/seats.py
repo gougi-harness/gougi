@@ -51,7 +51,9 @@ def is_resident(name) -> bool:
 
 
 def get(seat) -> dict:
-    return dict(SEATS[seat])
+    row = dict(SEATS[seat])
+    row.setdefault("display", seat[:1].upper() + seat[1:])
+    return row
 
 
 def allowed_targets(seat) -> list:

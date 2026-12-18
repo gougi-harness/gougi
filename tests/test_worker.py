@@ -5,6 +5,7 @@ The config points at a synthetic trial directory with fake IDs and fake
 token files, so nothing here touches the real trial environment.
 """
 import json
+import tests  # noqa: F401  (shared fixture)
 import tempfile
 import unittest
 from pathlib import Path
@@ -168,7 +169,7 @@ class RunOnceTest(WorkerTestBase):
         self.assertEqual(self.dispatch_id, call["dispatch_id"])
         self.assertEqual("ch-fake-main", call["channel_id"])
         self.assertEqual("turn", call["kind"])
-        self.assertEqual(("turn", self.dispatch_id, 1), call["render_key"])
+        self.assertEqual(("turn", self.dispatch_id, "1-final"), call["render_key"])
         self.assertEqual("mock reply", call["payload"]["message"])
         self.assertEqual("case-1", call["case_id"])
 
@@ -313,11 +314,11 @@ class RunOnceTest(WorkerTestBase):
 
     def test_identity_handover_posts_result_as_the_fallback_actor(self):
         # Identity hand-over (2026-12-09): when the lane reports that a
-        # post_as leg started (Carbon), the worker posts the takeover
-        # notice at once under Carbon's name and the turn's result
+        # post_as leg started (Generation), the worker posts the takeover
+        # notice at once under Generation's name and the turn's result
         # under it too; the seat's placeholder becomes the hand-over
         # note instead of the result text.
-        class CarbonLanes(FakeLanes):
+        class GenerationLanes(FakeLanes):
             def __init__(self):
                 super().__init__()
                 self._cb = None
@@ -332,7 +333,7 @@ class RunOnceTest(WorkerTestBase):
             def run_lane(self, lane_name, input_snapshot, timeout_s):
                 self.calls.append((lane_name, input_snapshot, timeout_s))
                 if self._cb is not None:
-                    self._cb("carbon")
+                    self._cb("generation")
                 return self.result
 
         class RecordingTransport(FakeTransport):
@@ -347,17 +348,17 @@ class RunOnceTest(WorkerTestBase):
                 self.edited.append(kwargs["message"])
                 return True
 
-        lanes = CarbonLanes()
+        lanes = GenerationLanes()
         transport = RecordingTransport()
         self.assertTrue(worker.run_once(self.store, lanes, transport))
         kinds = [(c["kind"], c["payload"].get("resident"))
                  for c in transport.enqueued]
-        self.assertIn(("notice", "carbon"), kinds)
+        self.assertIn(("notice", "generation"), kinds)
         turn = [c for c in transport.enqueued if c["kind"] == "turn"][0]
-        self.assertEqual("carbon", turn["payload"]["resident"])
-        self.assertEqual(["（Carbon に引き継ぎました）"], transport.edited)
+        self.assertEqual("generation", turn["payload"]["resident"])
+        self.assertEqual(["（Generation に引き継ぎました）"], transport.edited)
         result = json.loads(self._dispatch_row()[1])
-        self.assertEqual("carbon", result["post_as"])
+        self.assertEqual("generation", result["post_as"])
 
     def test_permanent_lane_failure_fails_the_job(self):
         lanes = FakeLanes(error=ValueError("bad instruction"))

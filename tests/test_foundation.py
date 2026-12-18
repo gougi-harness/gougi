@@ -5,6 +5,7 @@ Config tests run against a synthetic trial directory with fake token values
 (no real secret ever appears in this file).
 """
 import json
+import tests  # noqa: F401  (shared fixture)
 import tempfile
 import unittest
 from pathlib import Path

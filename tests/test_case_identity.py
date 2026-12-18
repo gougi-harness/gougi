@@ -7,6 +7,7 @@ instruction must open with the same case header, and the brief kv
 row must hold the human's own words.
 """
 import hashlib
+import tests  # noqa: F401  (shared fixture)
 import unittest
 from datetime import datetime, timezone
 

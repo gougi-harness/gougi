@@ -3,6 +3,7 @@
 the repair loop, all on pure functions and stubbed planner callables.
 """
 import unittest
+import tests  # noqa: F401  (shared fixture)
 
 from gougi.core import plan_v2, plan_validate
 from gougi.core.plan_validate import PlanError

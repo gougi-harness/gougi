@@ -604,7 +604,8 @@ def _deliver_turn_result(store, transport, job, *, case_id, channel_id,
             _placeholder_failed(
                 transport, store, job,
                 message="（%s に引き継ぎました）"
-                % _POST_AS_DISPLAY.get(post_as, post_as),
+                % _POST_AS_DISPLAY.get(post_as,
+                                       post_as[:1].upper() + post_as[1:]),
             )
         settled = True
 
@@ -742,6 +743,20 @@ def _run_turn(store, lanes, transport, job,
             return
         identity_state["noticed"] = True
         identity_state["name"] = name
+        try:
+            transport.enqueue(
+                store, case_id=case_id, dispatch_id=job.dispatch_id,
+                channel_id=channel_id, kind="notice",
+                payload={"message": "（%s に引き継ぎました）"
+                         % _POST_AS_DISPLAY.get(
+                             name, name[:1].upper() + name[1:]),
+                         "resident": name,
+                         "root_id": snapshot.get("thread_root_id")},
+                render_key=("notice", job.dispatch_id,
+                            "%s-handover-%s" % (TURN_RENDER_REVISION, name)),
+            )
+        except Exception:
+            pass
 
     def _record_officer(outcome, exc=None):
         valve = snapshot.get("officer_valve")

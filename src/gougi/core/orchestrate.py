@@ -34,8 +34,12 @@ from . import hooks, settings
 from .store import cooling_lanes as _cooling_lanes_disk
 from .store import now_iso
 
-# The draft/finalize valve is dormant by default; hosts may
-# enable it by configuring a valve seat.
+# The draft/finalize valve is dormant by default; hosts enable
+# it with GOUGI_VALVE=1 and a configured valve seat.
+def _officer_abolished():
+    return os.environ.get("GOUGI_VALVE", "0") != "1"
+
+
 OFFICER_ABOLISHED = True
 VALVE_SEAT = settings.VALVE_SEAT
 # Seats that never receive planned work (host-configured).
@@ -1207,7 +1211,7 @@ def _advance_plan(store, case_id, client=None):
             "draft_finalize" if heavy else "none")
         with store.transaction() as cur:
             _kv_set(cur, _kv_key(case_id, "orch"), orch)
-    if (not OFFICER_ABOLISHED and orch.get("heavy")
+    if (not _officer_abolished() and orch.get("heavy")
             and not _kv_get(store, _kv_key(case_id, "plan"))):
         if os.environ.get("GOUGI_OFFICER_SINGLE_SHOT", "0") == "1":
             pass  # single-shot valve is a host extension
@@ -2199,7 +2203,7 @@ def _advance_work_v2(store, case_id, client, orch,
         _close_check_v2(store, case_id, plan, orch)
     if outcome[0] == "integrated":
         lines = _node_outcome_lines(store, case_id, plan)
-        if (not OFFICER_ABOLISHED and orch.get("valve") and orch.get(
+        if (not _officer_abolished() and orch.get("valve") and orch.get(
                 "valve_tier", "draft_finalize") == "draft_finalize"):
             paths = [a["path"] for a in plan.get("artifacts") or []
                      if a.get("final") or a.get("kind") == "deliverable"]
@@ -2302,7 +2306,7 @@ def _advance_work_v1(store, case_id, client):
     if missing:
         return _repair_or_block(store, case_id, orch, post_id, plan,
                                 missing)
-    if (OFFICER_ABOLISHED or not orch.get("valve", True) or orch.get(
+    if (_officer_abolished() or not orch.get("valve", True) or orch.get(
             "valve_tier", "draft_finalize") != "draft_finalize"):
         # No mechanical completion (user, 2026-12-07): a light case
         # closes only when its last assignee -- the plan's
@@ -3273,9 +3277,83 @@ def _advance_consult_results(store):
     return fn(store) if fn is not None else None
 
 
+_SUMMARY_ORDINAL_BASE = 950
+
+
 def _advance_case_summaries(store):
+    """One summary per freshly DONE case, via the summary seat.
+
+    History before the first pass (the epoch) is skipped. A failed
+    summary regenerates once, then stays silent. Hosts may replace
+    this wholesale with the advance_case_summaries hook.
+    """
     fn = hooks.get("advance_case_summaries")
-    return fn(store) if fn is not None else None
+    if fn is not None:
+        return fn(store)
+    epoch = _kv_get(store, "summary:epoch")
+    if epoch is None:
+        with store.transaction() as cur:
+            _kv_set(cur, "summary:epoch", now_iso())
+        return None
+    summary_seat = os.environ.get("GOUGI_SUMMARY_SEAT", "lite")
+    lite_available = summary_seat in transport.resident_users() \
+        or seats.is_seat(summary_seat)
+    rows = store.fetchall(
+        "SELECT id, updated_at FROM cases WHERE status='DONE'")
+    for case_id, updated_at in rows:
+        state = _kv_get(store, "summary:" + case_id) or {}
+        if state.get("state") in ("ready", "skipped", "failed"):
+            continue
+        if (updated_at or "") < epoch or not lite_available:
+            with store.transaction() as cur:
+                _kv_set(cur, "summary:" + case_id, {"state": "skipped"})
+            continue
+        attempts = int(state.get("attempts") or 0)
+        dispatch_id = state.get("dispatch_id")
+        if dispatch_id:
+            row = store.scalar(
+                "SELECT status, result FROM dispatches WHERE id=?",
+                (dispatch_id,))
+            status = row[0] if row else None
+            if status == "SUCCEEDED":
+                text = (_decode_json(row[1]) or {}).get("text", "")
+                with store.transaction() as cur:
+                    _kv_set(cur, "summary:" + case_id,
+                            {"state": "ready", "text": text})
+                continue
+            if status in ("FAILED", "DEAD", "CANCELLED"):
+                if attempts >= 2:
+                    with store.transaction() as cur:
+                        _kv_set(cur, "summary:" + case_id,
+                                {"state": "failed"})
+                    continue
+            else:
+                continue
+        material = []
+        for (result,) in store.fetchall(
+                "SELECT result FROM dispatches WHERE case_id=? "
+                "AND status='SUCCEEDED'", (case_id,)):
+            text = (_decode_json(result) or {}).get("text")
+            if text:
+                material.append(text)
+        orch = _kv_get(store, _kv_key(case_id, "orch")) or {}
+        instruction = "次の案件を要約してください。\n" + "\n".join(material)
+        from . import dispatch as _dispatch
+        new_id = _dispatch.create_dispatch(
+            store, case_id=case_id,
+            source_turn_id="summary:%s:%d" % (case_id, attempts),
+            ordinal=_SUMMARY_ORDINAL_BASE + attempts,
+            target_resident=summary_seat, instruction=instruction,
+            input_ref={"resident": summary_seat, "internal": True,
+                       "instruction": instruction,
+                       "channel_id": orch.get("channel_id", ""),
+                       "thread_root_id": orch.get("root_post_id", ""),
+                       "until_post_id": orch.get("post_id", "")})
+        with store.transaction() as cur:
+            _kv_set(cur, "summary:" + case_id,
+                    {"state": "pending", "attempts": attempts + 1,
+                     "dispatch_id": new_id})
+    return None
 
 
 def _sweep_ask_user_timeouts(store):

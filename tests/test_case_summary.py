@@ -3,6 +3,7 @@
 DONE after the feature epoch gets one Lite summary posted to its
 thread; older history is skipped, failures regenerate once."""
 import json
+import tests  # noqa: F401  (shared fixture)
 import tempfile
 import unittest
 from pathlib import Path
@@ -112,10 +113,13 @@ class CaseSummaryTest(unittest.TestCase):
 
     def test_missing_lite_bot_skips_summary(self):
         self._done_case("case-no-lite", now_iso())
-        trial_ids_path = Path(config.TRIAL_DIR) / "ids.json"
-        trial_ids = json.loads(trial_ids_path.read_text())
-        trial_ids["bots"].pop("lite")
-        trial_ids_path.write_text(json.dumps(trial_ids))
+        from gougi.core import transport
+        users = transport.resident_users()
+        users.pop("lite")
+        transport.register_users(lambda: users)
+        self.addCleanup(
+            transport.register_users,
+            lambda: {**users, "lite": "uid-fake-lite"})
 
         orchestrate._advance_case_summaries(self.store)
 

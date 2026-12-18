@@ -37,7 +37,8 @@ _user_id_resolver = None
 def _resolve_user_id(seat):
     if _user_id_resolver is not None:
         return _user_id_resolver(seat)
-    return seat
+    from . import transport
+    return transport.resident_user_id(seat)
 
 
 def _create_dispatch(cur, *, case_id, source_turn_id, ordinal,

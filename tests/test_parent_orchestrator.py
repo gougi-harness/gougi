@@ -2,6 +2,7 @@
 """Muse-parent orchestrator tests: plan validation, dependency
 release, verification repair, checkpoint and final approval."""
 import json
+import tests  # noqa: F401  (shared fixture)
 import os
 import tempfile
 import unittest

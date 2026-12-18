@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 import unittest
+import tests  # noqa: F401  (shared fixture)
 
 import gougi
 

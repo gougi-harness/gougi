@@ -6,6 +6,7 @@ thin layer in front of them -- enumerated work is split into small
 parallel chunks by the harness, never by the caller.
 """
 import unittest
+import tests  # noqa: F401  (shared fixture)
 
 from gougi.core import orchestrate
 

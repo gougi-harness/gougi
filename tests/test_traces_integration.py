@@ -3,6 +3,7 @@
 lifecycle traces for every turn, and the timeline reconstructs from the
 DB alone (the 'Worked for Ns' detail source for the console)."""
 import unittest
+import tests  # noqa: F401  (shared fixture)
 
 from gougi.core import traces, worker
 from tests.test_worker import FakeLanes, FakeTransport, WorkerTestBase

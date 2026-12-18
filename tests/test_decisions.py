@@ -6,6 +6,7 @@ orchestration role; accept records the dispatch in the case's
 accepted set, and orchestration then advances past the failure.
 """
 import json
+import tests  # noqa: F401  (shared fixture)
 import tempfile
 import unittest
 from pathlib import Path

@@ -8,6 +8,7 @@ paths, plus normal cases. L0/L1 here; L2/L3 (content floor, syntax)
 are tracked separately.
 """
 import os
+import tests  # noqa: F401  (shared fixture)
 import sys
 import tempfile
 import unittest

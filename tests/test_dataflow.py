@@ -7,6 +7,7 @@ on a hand-built plan, and one end-to-end v2 flow (divide -> work ->
 delivery) on the stubbed triage boundary.
 """
 import copy
+import tests  # noqa: F401  (shared fixture)
 import json
 import os
 import random

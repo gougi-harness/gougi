@@ -8,6 +8,7 @@ the interface only: classify drives kickoff, plan/validate_plan drive the
 PLAN phase, and a plan of None exercises the serial fallback.
 """
 import json
+import tests  # noqa: F401  (shared fixture)
 import os
 import shutil
 import sys
@@ -68,6 +69,11 @@ class StubTriage:
         self.judge_calls.append(instruction)
         return self.judge_result
 
+    def judge_valve_tier(self, instruction):
+        self.judge_calls.append(instruction)
+        return None if self.judge_result is None else (
+            "draft_finalize" if self.judge_result else "none")
+
     clarify_answer = None
 
     def clarify_question(self, instruction):
@@ -124,6 +130,7 @@ class OrchestrateTestBase(unittest.TestCase):
         module.conversation_check = lambda text, nominees=None: (
             False, "stub")
         module.judge_heavy = self.triage.judge_heavy
+        module.judge_valve_tier = self.triage.judge_valve_tier
         # The deliverable signal is deterministic (no Lite call),
         # so the stub delegates to the real implementation.
         module.deliverable_signal = real_triage.deliverable_signal

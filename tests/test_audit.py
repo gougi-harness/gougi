@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Stage 2 (design section 5): output checks + scope audit."""
 import json
+import tests  # noqa: F401  (shared fixture)
 import os
 import unittest
 from datetime import datetime, timedelta, timezone

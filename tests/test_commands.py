@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Table tests for the reply command parser (impl plan 0-1)."""
 import unittest
+import tests  # noqa: F401  (shared fixture)
 
 from gougi.core.commands import parse_command
 

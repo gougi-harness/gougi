@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 import sqlite3
+import tests  # noqa: F401  (shared fixture)
 import tempfile
 import unittest
 from pathlib import Path

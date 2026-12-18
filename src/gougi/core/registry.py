@@ -92,6 +92,11 @@ def _stored_path(store_dir, sha256, suffix):
     return os.path.join(store_dir, sha256[:2], sha256 + (suffix or ""))
 
 
+def _format_ts(epoch):
+    return datetime.datetime.fromtimestamp(
+        epoch, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def _parse_ts(ts):
     parsed = datetime.datetime.strptime(ts, "%Y-%m-%dT%H:%M:%SZ")
     return parsed.replace(tzinfo=datetime.timezone.utc).timestamp()
@@ -708,23 +713,47 @@ def credited_rows(store, *, dispatch_id, workspace_dir):
     if window is None:
         return []
     own_folder = _own_case_folder(store, dispatch_id)
-    if not own_folder:
-        return []
 
     start_ns = int(_parse_ts(window[0]) * 1e9)
     end_ns = int((_parse_ts(window[1]) + _JOURNAL_WINDOW_PAD_S) * 1e9)
-    p_work = "work/" + own_folder + "/%"
-    p_root = own_folder + "/%"
 
     # Latest upsert per relpath within the dispatch window (ORDER BY id DESC).
+    # With a case folder, only that folder counts. Without one, shared
+    # space counts only where no other case's dispatch window overlaps
+    # the file's mtime (uncontested credit).
     candidates = {}
-    for rel, sha256 in store.fetchall(
-        "SELECT relpath, sha256 FROM file_journal "
-        "WHERE event='upsert' AND mtime_ns BETWEEN ? AND ? "
-        "AND (relpath LIKE ? OR relpath LIKE ?) "
-        "ORDER BY id DESC",
-        (start_ns, end_ns, p_work, p_root),
-    ):
+    if own_folder:
+        p_work = "work/" + own_folder + "/%"
+        p_root = own_folder + "/%"
+        rows = store.fetchall(
+            "SELECT relpath, sha256 FROM file_journal "
+            "WHERE event='upsert' AND mtime_ns BETWEEN ? AND ? "
+            "AND (relpath LIKE ? OR relpath LIKE ?) "
+            "ORDER BY id DESC",
+            (start_ns, end_ns, p_work, p_root),
+        )
+    else:
+        case_row = store.scalar(
+            "SELECT case_id FROM dispatches WHERE id=?", (dispatch_id,))
+        own_case = case_row[0] if case_row else None
+        rows = []
+        for rel, sha256, mtime_ns in store.fetchall(
+            "SELECT relpath, sha256, mtime_ns FROM file_journal "
+            "WHERE event='upsert' AND mtime_ns BETWEEN ? AND ? "
+            "ORDER BY id DESC",
+            (start_ns, end_ns),
+        ):
+            if "/" in rel:
+                continue
+            contested = store.scalar(
+                "SELECT 1 FROM dispatches d JOIN jobs j "
+                "ON j.dispatch_id = d.id WHERE d.case_id IS NOT ? "
+                "AND j.created_at <= ? AND j.updated_at >= ? LIMIT 1",
+                (own_case,
+                 _format_ts(mtime_ns / 1e9), _format_ts(mtime_ns / 1e9)))
+            if not contested:
+                rows.append((rel, sha256))
+    for rel, sha256 in rows:
         candidates.setdefault(rel, sha256)
     if not candidates:
         return []

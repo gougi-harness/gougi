@@ -4,6 +4,7 @@
 All expiry forcing goes through SQL so the DB clock stays the only clock.
 """
 import json
+import tests  # noqa: F401  (shared fixture)
 import tempfile
 import unittest
 from pathlib import Path

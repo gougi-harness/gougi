@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Case board tests (plan v2 stage 3, design section 6)."""
 import unittest
+import tests  # noqa: F401  (shared fixture)
 
 from gougi.core import board, dataflow, orchestrate
 from tests.test_dataflow import StoreGateBase, _chain_plan

@@ -6,6 +6,7 @@ creations are gated by case state only — chain and budget checks are skipped.
 full chain + budget check set. Offline against a synthetic trial directory.
 """
 import json
+import tests  # noqa: F401  (shared fixture)
 import tempfile
 import unittest
 from pathlib import Path

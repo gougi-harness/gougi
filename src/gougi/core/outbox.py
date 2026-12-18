@@ -77,7 +77,7 @@ def _resident_name(resident):
     residents = transport.resident_users()
     if resident in residents:
         return resident
-    for name, user_id in seats.items():
+    for name, user_id in residents.items():
         if resident == user_id:
             return name
     raise ValueError("unknown resident for outbox delivery")

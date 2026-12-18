@@ -4,7 +4,7 @@
 Step 3 rewrite (contract-compatible with harness.queue):
 - Preserves Job dataclass, DB-clock expiry arithmetic, lease_epoch fencing,
   human-post claim priority, exclude_case_ids consult-hold filtering,
-  hard_deadline on first claim, and attempt/officer-ledger refund on
+  and the first-claim hard_deadline across
   reclaim_expired() / requeue_for_restart().
 - Fixes:
   1. lease_current() uses read-only store.scalar() instead of opening a
@@ -89,14 +89,12 @@ def _update_running_job(cur, job_id, lease_epoch, set_clause, values):
 
 def _requeue_interrupted_job(cur, job_id, dispatch_id, case_id, input_ref,
                              event_kind, event_payload):
-    """Requeue a RUNNING job whose runner died or restarted, refunding its attempt."""
+    """Requeue a RUNNING job whose runner died or restarted."""
     from . import hooks
 
     cur.execute(
-        "UPDATE jobs SET status='QUEUED', "
-        "attempts=MAX(attempts-1, 0), quota_defers=0, "
-        "lease_epoch=lease_epoch+1, lease_owner=NULL, "
-        "lease_expires_at=NULL, hard_deadline=NULL, "
+        "UPDATE jobs SET status='QUEUED', quota_defers=0, "
+        "lease_owner=NULL, lease_expires_at=NULL, "
         "updated_at=" + _DB_NOW + " WHERE id=?",
         (job_id,),
     )

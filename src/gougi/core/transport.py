@@ -19,7 +19,8 @@ def register_users(fn) -> None:
 def resident_user_id(seat):
     if _resolver is not None:
         return _resolver(seat)
-    return seat
+    users = resident_users()
+    return users.get(seat, seat)
 
 
 def resident_users() -> dict:

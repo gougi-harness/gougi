@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Regression: repair must not reset attempts (idempotency-key collision)."""
 import unittest
+import tests  # noqa: F401  (shared fixture)
 
 from gougi.core import parent_orchestrator as po
 

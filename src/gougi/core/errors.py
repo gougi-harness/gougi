@@ -5,6 +5,10 @@
 class LaneError(Exception):
     """Base class for provider-route failures."""
 
+    def __init__(self, *args, retry_after_s=None):
+        super().__init__(*args)
+        self.retry_after_s = retry_after_s
+
 
 class QuotaError(LaneError):
     """Supply exhausted; park and retry later, do not burn budget."""

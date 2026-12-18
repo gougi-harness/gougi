@@ -8,6 +8,7 @@ case's language file because its terminal sweep ran first and the
 hash dedupe blocked the real writer's registration entirely.
 """
 import datetime
+import tests  # noqa: F401  (shared fixture)
 import json
 import os
 import tempfile
