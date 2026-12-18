@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gougi"
-version = "0.0.1"
+version = "0.1.0"
 description = "Reliable multi-agent orchestration: cases, legs, handover, stall detection, delivery gates"
 readme = "README.md"
 requires-python = ">=3.11"
