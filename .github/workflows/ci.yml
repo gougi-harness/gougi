@@ -15,4 +15,4 @@ jobs:
       - name: Install and test
         run: |
           python -m pip install -e .
-          python -m unittest tests.test_smoke tests.test_core_store tests.test_commands tests.test_parent_attempts tests.test_phase2 tests.test_board tests.test_decisions tests.test_deliverable_gate_golden tests.test_gate_kinds tests.test_invariants tests.test_parent_orchestrator tests.test_plan_v2 tests.test_progress_guard tests.test_chunk_dispatch
+          python -m unittest discover -s tests -t .
