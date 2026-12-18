@@ -12,7 +12,7 @@ delivery is gated on verified artifacts instead of fluent reports.
 Install, then try it — no API key needed for the demo:
 
 ```sh
-pip install git+https://github.com/gougi-harness/gougi
+pip install gougi
 gougi demo        # offline mock E2E, about a second
 gougi init        # write a starter gougi.json
 gougi check       # which provider keys are set
