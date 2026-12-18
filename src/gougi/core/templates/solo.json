@@ -1,0 +1,1 @@
+{"brief_fields":["title","deliverable","constraints","source_quote"],"id":"solo","match_hint":"どのテンプレートにも当てはまらない作業（単席で全体を担う）","slots":{"solo":{"inputs":[],"optional":false,"outputs":{"deliverable":{"file":"deliverable.md","kind":"deliverable"}},"participation":"required","role":"integrator","scope":"依頼全体を単独で担う","task":"全体"}},"version":1}
