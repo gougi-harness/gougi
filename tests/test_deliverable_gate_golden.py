@@ -77,6 +77,7 @@ class GateGolden(unittest.TestCase):
                               "gate-golden-probe.txt")
         existed = os.path.isfile(target)
         if not existed:
+            os.makedirs(os.path.dirname(target), exist_ok=True)
             with open(target, "w") as f:
                 f.write("probe")
         try:
