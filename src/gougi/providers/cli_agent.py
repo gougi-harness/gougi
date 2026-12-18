@@ -29,6 +29,7 @@ class CliAgentProvider:
             raise bwrap.SandboxUnavailable(
                 "CLI agent requires a sandbox profile "
                 "(or allow_unsandboxed=True)")
+        argv = [a.replace("{prompt}", str(prompt)) for a in argv]
         cmd = argv if self.profile is None else \
             bwrap.build_args(self.profile) + argv
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE,

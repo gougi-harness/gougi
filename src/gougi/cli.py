@@ -59,6 +59,9 @@ def _check(_args):
         else:
             state = "set" if os.environ.get(env) else "missing"
             print(f"{name:12s} {env}: {state}")
+    from .providers.cli_presets import available_cli_harnesses
+    found = available_cli_harnesses()
+    print("cli harnesses:", ", ".join(found) if found else "none on PATH")
     return 0
 
 
