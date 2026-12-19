@@ -28,6 +28,10 @@ from .providers.presets import PRESETS
 
 
 def build_provider(spec):
+    if "lane" in spec:
+        raise ValueError(
+            "seat config key 'lane' is not supported; use "
+            "'provider' (with optional 'model') or 'cli'")
     if "cli" in spec:
         from .providers.cli_presets import cli_harness
         return cli_harness(
@@ -36,6 +40,10 @@ def build_provider(spec):
     name = spec.get("provider", "mock")
     if name == "mock":
         return MockProvider([spec.get("reply", "done")])
+    if name not in PRESETS:
+        valid = ", ".join(sorted(PRESETS))
+        raise ValueError(
+            f"unknown provider {name!r} (expected one of: {valid}, mock)")
     factory = PRESETS[name]
     kwargs = {}
     if spec.get("model"):
@@ -62,6 +70,10 @@ class Team:
 
     def run_assignment(self, seat, task, *, output=None, timeout_s=600):
         """Run one assignment on one seat, with fallback to the rest."""
+        if seat not in self.providers:
+            valid = ", ".join(sorted(self.providers))
+            raise ValueError(
+                f"unknown seat {seat!r} (configured: {valid})")
         chain = [self.providers[seat]] + [
             p for name, p in self.providers.items() if name != seat]
         provider, text = fallback.run_chain(

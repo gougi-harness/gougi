@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
-"""gougi command line: demo, init, check, ask.
+"""gougi command line: demo, init, check, ask, team.
 
     gougi demo                      # offline mock E2E, no keys needed
     gougi init                      # write gougi.json starter config
     gougi check                     # show which provider keys are set
     gougi ask "hello"               # one prompt via a preset provider
     gougi ask --provider ollama --model llama3.1 "hello"
+    gougi team planner:write-a-plan # run assignments from gougi.json
 """
 from __future__ import annotations
 
@@ -19,8 +20,9 @@ from .providers.presets import PRESETS
 
 STARTER_CONFIG = {
     "seats": {
-        "planner": {"aliases": ["plan"], "integrator_ok": True},
-        "builder": {"aliases": ["build"]},
+        "planner": {"aliases": ["plan"], "integrator_ok": True,
+                    "provider": "mock"},
+        "builder": {"aliases": ["build"], "provider": "mock"},
     },
     "workspace": ".",
 }
@@ -42,13 +44,15 @@ def _demo(_args):
 def _init(args):
     path = Path(args.path)
     if path.exists() and not args.force:
-        print(f"{path} already exists (use --force to overwrite)")
+        print(f"{path} already exists (use --force to overwrite)",
+              file=sys.stderr)
         return 1
     path.write_text(json.dumps(STARTER_CONFIG, indent=2) + "\n",
                     encoding="utf-8")
     print(f"wrote {path}")
     print("next: gougi check   # verify provider keys")
     print('      gougi ask "hello"')
+    print('      gougi team planner:write-a-plan')
     return 0
 
 
@@ -81,13 +85,24 @@ def _ask(args):
 def _team(args):
     from .config import load_config
     from .team import Team
-    team = Team(load_config(args.config), workspace=args.workspace)
+    config = load_config(args.config)
+    workspace = (args.workspace if args.workspace is not None
+                 else config.get("workspace", "."))
     assignments = []
     for item in args.assignments:
-        seat, _, task = item.partition(":")
+        seat, sep, task = item.partition(":")
+        if not sep or not seat.strip() or not task.strip():
+            print(f"invalid assignment {item!r}: expected seat:task",
+                  file=sys.stderr)
+            return 2
         assignments.append({"seat": seat, "task": task.replace("-", " "),
                             "output": f"{seat}.md"})
-    outcome = team.run_case("cli-case", assignments)
+    try:
+        team = Team(config, workspace=workspace)
+        outcome = team.run_case("cli-case", assignments)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
     for r in outcome["results"]:
         print(f"{r['seat']}: served by {r['served_by']}, "
               f"output {r.get('output')}, gate {r.get('gate_ok')}")
@@ -111,7 +126,8 @@ def main(argv=None):
     p_ask.add_argument("--timeout", type=float, default=120.0)
     p_team = sub.add_parser("team", help="run assignments from config")
     p_team.add_argument("--config", default="gougi.json")
-    p_team.add_argument("--workspace", default=".")
+    p_team.add_argument("--workspace", default=None,
+                        help="workspace directory (overrides config)")
     p_team.add_argument("assignments", nargs="+",
                         help="seat:task pairs, e.g. planner:write-a-plan")
     args = parser.parse_args(argv)

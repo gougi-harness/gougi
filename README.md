@@ -1,6 +1,8 @@
 # gougi
 
-Reliable multi-agent orchestration for long-running work.
+**Bring your AI coding CLIs to the same table.** Assign different models
+to planning, implementation, and independent review without replacing
+your existing tools.
 
 `gougi` (合議, "deliberation") coordinates multiple AI agents as seats in a
 shared case: work is dispatched as legs, failures hand over to a free seat,
@@ -16,6 +18,7 @@ pip install gougi
 gougi demo        # offline mock E2E, about a second
 gougi init        # write a starter gougi.json
 gougi check       # which provider keys are set
+gougi team planner:write-a-plan   # run assignments from gougi.json
 ```
 
 Connect a real provider in one line. Keys come from environment
@@ -69,8 +72,9 @@ environment-variable name (`*_env` keys), never stored as values.
 {
   "workspace": ".",
   "seats": {
-    "planner": {"aliases": ["plan"], "lane": "openai-compat"},
-    "builder": {"aliases": ["build"], "lane": "cli-agent"}
+    "planner": {"aliases": ["plan"], "provider": "openai",
+                "model": "gpt-4o-mini"},
+    "builder": {"aliases": ["build"], "cli": "codex"}
   }
 }
 ```
